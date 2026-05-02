@@ -188,7 +188,7 @@ tests/            # 100 tests covering all classification modules
 
 ## Important caveats
 
-1. **Research and clinical decision support only.** Final classification must be confirmed by a molecular pathologist in the context of histopathology and clinical information.
+1. **For research use and clinical decision support only.** Not a standalone diagnostic device. Outputs may be incomplete or incorrect and must be reviewed by qualified experts in the full clinical, laboratory, and histopathological context. The authors assume no responsibility for clinical decisions or other consequences of use.
 2. **MMR status from sequencing is less reliable than IHC.** IHC for MLH1/MSH2/MSH6/PMS2 is the clinical standard. Panel sequencing may miss promoter methylation, large deletions, and other mechanisms of MMR loss.
 3. **POLE VUS require secondary evidence** (TMB >100, SBS10a/b signature) before classification as POLEmut. The tool flags these but does not auto-classify.
 4. **TP53 sequencing does not replace p53 IHC** (~92% concordance). Tumors with TP53 deletions/LOH may appear wild-type by sequencing but show aberrant p53 IHC. This accounts for ~6% of p53abn cases that cannot be detected from mutations alone.
