@@ -71,6 +71,33 @@ class TestParseMaf:
         with pytest.raises(ValueError, match="missing required columns"):
             parse_maf(path)
 
+    def test_unannotated_maf_raises(self, tmp_path):
+        """A MAF with variants but no gene annotation (all Hugo_Symbol '-')
+        must raise rather than silently parse to an unclassifiable sample."""
+        content = (
+            "Hugo_Symbol\tVariant_Classification\tHGVSp_Short\n"
+            "-\tIGR\t\n"
+            "-\tIGR\t\n"
+            "-\tIGR\t\n"
+        )
+        path = tmp_path / "unannotated.maf"
+        path.write_text(content)
+        with pytest.raises(ValueError, match="unannotated"):
+            parse_maf(path)
+
+    def test_partially_annotated_maf_ok(self, tmp_path):
+        """A MAF with at least one annotated gene is accepted (some IGR rows
+        are normal)."""
+        content = (
+            "Hugo_Symbol\tVariant_Classification\tHGVSp_Short\n"
+            "-\tIGR\t\n"
+            "TP53\tMissense_Mutation\tp.R248W\n"
+        )
+        path = tmp_path / "partial.maf"
+        path.write_text(content)
+        df = parse_maf(path)
+        assert len(df) == 2
+
 
 class TestLoadMafVariants:
     def test_loads_variants(self, mini_maf):

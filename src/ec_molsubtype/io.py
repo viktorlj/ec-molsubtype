@@ -48,6 +48,20 @@ def parse_maf_content(content: str) -> pl.DataFrame:
     if missing:
         raise ValueError(f"MAF content missing required columns: {missing}")
 
+    # Guard against an unannotated MAF: if there are variants but none carry a
+    # real gene symbol, the file lost its functional annotation (e.g. a broken
+    # VCF->MAF export). Without this guard the classifier silently returns NSMP.
+    placeholders = {"", "-", "."}
+    if df.height > 0:
+        annotated = df.filter(~pl.col("Hugo_Symbol").str.strip_chars().is_in(placeholders))
+        if annotated.height == 0:
+            raise ValueError(
+                f"MAF appears unannotated: all {df.height} variants have no gene "
+                "symbol (Hugo_Symbol is '-'/empty). The functional annotation was "
+                "lost, likely during VCF->MAF conversion. Re-annotate from the VCF "
+                "(e.g. with vcf2maf-py) before classifying."
+            )
+
     return df
 
 
