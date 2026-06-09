@@ -110,7 +110,7 @@ def generate_pdf(result: dict) -> bytes:
         _section_header(pdf, pw, "Clinical Notes")
         pdf.set_font("Helvetica", "", 9)
         for note in notes:
-            pdf.multi_cell(pw, 5, _sanitize(f"  - {note}"))
+            pdf.multi_cell(pw, 5, _sanitize(f"  - {note}"), new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
 
     # --- Flags ---
@@ -120,7 +120,7 @@ def generate_pdf(result: dict) -> bytes:
         pdf.set_font("Helvetica", "", 9)
         pdf.set_text_color(180, 80, 0)
         for flag in flags:
-            pdf.multi_cell(pw, 5, _sanitize(f"  ! {flag}"))
+            pdf.multi_cell(pw, 5, _sanitize(f"  ! {flag}"), new_x="LMARGIN", new_y="NEXT")
         pdf.set_text_color(0, 0, 0)
         pdf.ln(2)
 
