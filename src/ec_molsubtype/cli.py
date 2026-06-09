@@ -33,7 +33,11 @@ def classify(
     human_readable: bool = typer.Option(False, "--human", "-H", help="Print human-readable output"),
 ) -> None:
     """Classify a single sample from a MAF file."""
-    sample = load_sample(maf_path, metadata_path=metadata)
+    try:
+        sample = load_sample(maf_path, metadata_path=metadata)
+    except ValueError as e:
+        typer.secho(f"Error: {e}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(1)
 
     # Compute FGA from SEG file if provided and not already in metadata
     if seg and sample.metadata.fraction_genome_altered is None:
