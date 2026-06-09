@@ -37,6 +37,9 @@ Thumbs.db
 data/genie/
 data/external/
 
+# Patient / clinical case data — never commit
+lottecase/
+
 # Jupyter (should not exist, but just in case)
 .ipynb_checkpoints/
 *.ipynb
