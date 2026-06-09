@@ -571,3 +571,38 @@ The 66 missed p53abn cases with TP53 mutations had non-hotspot DBD missense at c
 - `scripts/validate_tcga.py` — TCGA validation pipeline
 - `scripts/download_tcga_ucec.py` — TCGA data download
 - `scripts/download_cptac_ucec.py` — CPTAC data download
+
+## 2026-06-09: Clinical case 26-1281_T — unannotated MAF silent misclassification
+
+**Session context:** Claude Opus 4.8, debugging session triggered by clinical staff report ("tool didn't work on the MAF"). Real patient case (sample 26-1281_T), VCF + MAF provided in `lottecase/` (NOT committed — patient data).
+
+### Goal
+Reproduce why the classifier "failed" on a clinical MAF, identify the root cause, and produce a correct report.
+
+### Method
+- Ran `ec-molsubtype classify` on the supplied `.qci.maf`. No crash — returned NSMP / high confidence.
+- Inspected MAF annotation columns directly: all 103 variants had `Hugo_Symbol = -`, `Variant_Classification = IGR`, empty `HGVSp_Short`. Genomic coordinates and read counts were intact.
+- Parsed the matching VCF's VEP CSQ field — full gene/consequence/HGVSp annotation present (`vcf2maf-py inspect` → "VEP, 69 CSQ fields, 103 records").
+- Re-converted VCF→MAF with `vcf2maf-py vcf2maf ... --ncbi-build GRCh37`. All 103 variants annotated.
+- Re-ran classifier on the re-annotated MAF; generated PDF/TXT/JSON reports via `web.pdf.generate_pdf`.
+
+### Results
+- **Root cause:** the `.qci.maf` export (QIAGEN Clinical Insight step) stripped all functional annotation. The tool parsed it fine and silently returned **NSMP** — a dangerous silent failure, not a crash.
+- **Correct classification (re-annotated MAF): p53abn (high confidence)** — driver TP53 p.G245S (DBD hotspot, chr17:7577548 C>T).
+- **Tricky feature:** concurrent POLE p.V411M (codon-411 EDM, exon 13, chr12:133250289 C>T) — flagged by the tool as a VUS (canonical pathogenic change at this codon is V411L, tier 1; V411M is not curated). Tool correctly did NOT auto-call POLEmut.
+- Secondary evidence section is empty — input carried no TMB / MSI% / CNA / signatures. This is the gap that would resolve POLE V411M (TMB >100 / SBS10a-b → POLEmut, which outranks p53abn and flips management from chemo to no-adjuvant).
+- Found & fixed an unrelated PDF rendering bug: `multi_cell` calls in `web/pdf.py` lacked `new_x/new_y`; under fpdf2 2.8.7 (default `new_x=RIGHT`) the 2nd+ clinical notes overflowed off-page. Added `new_x="LMARGIN", new_y="NEXT"`.
+- Added an input guard in `io.parse_maf_content`: a MAF with variants but zero usable `Hugo_Symbol` now raises a clear ValueError pointing to re-annotation, instead of silently classifying NSMP. 3 new tests; full suite 102 passed.
+
+### Interpretation
+A structurally valid but functionally empty MAF is the worst failure mode for a clinical classifier: no error, confident wrong answer (NSMP instead of p53abn — opposite adjuvant-therapy recommendation). The VCF is the reliable source for this lab's pipeline; the MAF export is lossy.
+
+### Decisions & Next Steps
+- Clinical team: fix the QCI MAF export or classify from VCF (re-annotate with vcf2maf-py). The VCF is authoritative.
+- To finalize 26-1281_T: obtain `panel_size_mb`+`tmb`, `msi_pct` (and ideally signatures/FGA) to resolve the POLE V411M VUS and exclude MMRd. Re-run with `--metadata`.
+- Recommend p53 IHC + MMR IHC confirmation per SOP (MMRd outranks p53abn and was not assessable from this input).
+- Shipped: PDF overflow fix + unannotated-MAF guard.
+
+### Output files
+- `lottecase/26-1281_T.reannotated.maf` — re-annotated MAF (patient data, not committed)
+- `lottecase/26-1281_T_report.{pdf,txt,json}` — full case report (patient data, not committed)
